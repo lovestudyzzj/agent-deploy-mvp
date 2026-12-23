@@ -65,8 +65,9 @@ def health():
 
 @app.get("/ready")
 def ready():
-    """就绪探针：依赖可用才放流量进来（这里只确认内核可调用）。"""
-    return {"status": "ready", "kernel": "offline-rules-v1"}
+    """就绪探针：依赖可用才放流量进来（这里报出当前内核模式）。"""
+    kernel = "online-llm" if os.environ.get("AGENT_MODE", "offline").lower() == "online" else "offline-rules-v1"
+    return {"status": "ready", "kernel": kernel}
 
 
 @app.get("/metrics")
