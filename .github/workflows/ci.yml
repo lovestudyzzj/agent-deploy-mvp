@@ -21,11 +21,20 @@ jobs:
   build-image:
     needs: test                          # 依赖 test 成功
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: false                    # 3. 这里只验证镜像能构建；CD 时改成 true 并加仓库登录
-          tags: agent-triage-mvp:${{ github.sha }}   # 用 commit sha 当版本号，可回滚
+          push: true
+          tags: |
+            ghcr.io/lovestudyzzj/agent-triage-mvp:${{ github.sha }}
+            ghcr.io/lovestudyzzj/agent-triage-mvp:latest
