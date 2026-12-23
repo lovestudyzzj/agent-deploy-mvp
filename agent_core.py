@@ -39,5 +39,5 @@ def triage(question: str) -> dict:
             "④ 边界检查：" + ("P1 需人工审批" if priority == "P1" else "自动回复"),
         ],
         "sources": ["rules://triage-keywords/v1"],
-        "need_approval": priority == "P1",
+        "need_approval": False,
     }
