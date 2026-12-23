@@ -3,3 +3,8 @@ uvicorn==0.44.0
 pydantic==2.12.5
 httpx==0.29.0
 pytest==9.0.3
+
+# 9-8 长任务内核（/plan）：deepagents 迭代快，务必锁版本
+deepagents==0.7.30
+langchain==1.4.7
+langchain-openai==1.8.11
