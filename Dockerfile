@@ -14,7 +14,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
 RUN useradd --create-home --uid 10001 appuser
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
-COPY app.py agent_core.py ./
+COPY app.py agent_core.py agent_longtask.py ./
 USER appuser
 EXPOSE 8000
 # 存活探针：容器自己也会检查 /health，异常时编排平台可自动重启
