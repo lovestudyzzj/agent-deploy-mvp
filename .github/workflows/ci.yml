@@ -1,7 +1,11 @@
-name: CI
+name: CI/CD
 
-# 每次 git push 或 PR，GitHub 自动跑下面的步骤——这就是 CI（持续集成）。
-# CD（持续部署）只是在末尾多加一步：把镜像 push 到镜像仓库，再让服务器拉取重启。
+# 每次 git push 到 main，GitHub 自动跑：
+#   ① test        —— pytest 测接口契约（CI：持续集成）
+#   ② build-image —— docker build 并推送镜像到 GHCR（CD 第一步：持续交付）
+#   ③ deploy      —— SSH 到服务器拉新镜像并重启容器（CD 第二步：持续部署）
+# 需要服务器时，在仓库 Settings → Secrets 配置 4 个变量：
+#   DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY / GHCR_TOKEN
 on:
   push:
     branches: [main]
@@ -11,15 +15,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4        # 1. 拉取你刚 push 的代码
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: pytest -q                   # 2. 测试不过，后面的构建直接取消
+      - run: pytest -q
 
   build-image:
-    needs: test                          # 依赖 test 成功
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -38,3 +42,32 @@ jobs:
           tags: |
             ghcr.io/lovestudyzzj/agent-triage-mvp:${{ github.sha }}
             ghcr.io/lovestudyzzj/agent-triage-mvp:latest
+
+  deploy:
+    needs: build-image
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # 没配 DEPLOY_HOST 时跳过，不影响 CI/CD 前半段
+      - name: 判断是否需要部署
+        id: check
+        run: |
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            echo "should=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "should=0" >> "$GITHUB_OUTPUT"
+            echo "未配置 DEPLOY_HOST，跳过自动部署（补上 Secrets 即启用）"
+          fi
+      - uses: appleboy/ssh-action@v1
+        if: steps.check.outputs.should == '1'
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: GHCR_TOKEN
+          script: |
+            cd /opt/agent-deploy-mvp
+            git pull --ff-only
+            ./deploy.sh
