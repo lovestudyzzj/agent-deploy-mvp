@@ -1,0 +1,19 @@
+# 生产部署用：只拉镜像、不构建（构建是 CI 的事，服务器只负责运行）
+# 用法：IMAGE=ghcr.io/lovestudyzzj/agent-triage-mvp:latest docker compose -f docker-compose.prod.yml up -d
+services:
+  agent:
+    image: ${IMAGE:-ghcr.io/lovestudyzzj/agent-triage-mvp:latest}
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      APP_NAME: agent-triage-mvp
+      REQUEST_MAX_CHARS: "500"
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
