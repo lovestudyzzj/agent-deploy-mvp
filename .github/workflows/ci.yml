@@ -1,0 +1,31 @@
+name: CI
+
+# 每次 git push 或 PR，GitHub 自动跑下面的步骤——这就是 CI（持续集成）。
+# CD（持续部署）只是在末尾多加一步：把镜像 push 到镜像仓库，再让服务器拉取重启。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4        # 1. 拉取你刚 push 的代码
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: pytest -q                   # 2. 测试不过，后面的构建直接取消
+
+  build-image:
+    needs: test                          # 依赖 test 成功
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false                    # 3. 这里只验证镜像能构建；CD 时改成 true 并加仓库登录
+          tags: agent-triage-mvp:${{ github.sha }}   # 用 commit sha 当版本号，可回滚
