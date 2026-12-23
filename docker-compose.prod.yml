@@ -8,6 +8,11 @@ services:
     environment:
       APP_NAME: agent-triage-mvp
       REQUEST_MAX_CHARS: "500"
+      # 运行时注入，不进镜像、不进代码；离线模式留空即可
+      AGENT_MODE: ${AGENT_MODE:-offline}
+      ECNU_API_URL: ${ECNU_API_URL:-}
+      ECNU_API_KEY: ${ECNU_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-ecnu-max}
     restart: unless-stopped
     mem_limit: 256m
     cpus: 0.5
