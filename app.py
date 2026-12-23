@@ -89,3 +89,12 @@ def ask(payload: AskRequest, request: Request):
     if result["priority"] == "P1":
         METRICS["p1"] += 1
     return {"request_id": request.state.request_id, **result}
+
+
+@app.post("/plan")
+def plan(payload: AskRequest, request: Request):
+    """长任务入口（9-8）：带状态 write_todos 规划，返回工具调用序列与清单状态。"""
+    from agent_longtask import plan_and_execute
+    result = plan_and_execute(payload.question)
+    METRICS["requests"] += 1
+    return {"request_id": request.state.request_id, **result}
