@@ -27,7 +27,7 @@ def _pack(priority: str, reason: str, answer: str, source: str, via: str) -> dic
     """统一出口：两种模式返回同一份契约，上层无感。"""
     return {
         "priority": priority,
-        "answer": answer,
+        "answer": "【售后助手 v2】" + answer,
         "trace": [
             "① 接单：收到问题",
             f"② 分诊：{priority}，{reason}（{via}）",
