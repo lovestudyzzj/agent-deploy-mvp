@@ -1,15 +1,15 @@
 name: CI/CD
 
-# 每次 git push 到 main，GitHub 自动跑：
-#   ① test        —— pytest 测接口契约（CI：持续集成）
-#   ② build-image —— docker build 并推送镜像到 GHCR（CD 第一步：持续交付）
-#   ③ deploy      —— SSH 到服务器拉新镜像并重启容器（CD 第二步：持续部署）
-# 需要服务器时，在仓库 Settings → Secrets 配置 4 个变量：
-#   DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY / GHCR_TOKEN
+# 分支策略（对应真实团队的多分支协作）：
+#   feature/*  ──PR──▶  dev（集成分支）──PR──▶  main（生产分支）
+#   - 任何分支的 PR：跑 test（CI 门禁，保护规则要求它必须通过才能合并）
+#   - push 到 dev：test + build-image，打 dev 镜像（不部署）
+#   - push 到 main：test + build-image + deploy（生产部署，需 production 环境审批）
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+    branches: [main, dev]
 
 jobs:
   test:
@@ -24,6 +24,8 @@ jobs:
 
   build-image:
     needs: test
+    # PR 阶段只跑 test 门禁，不发布镜像；push 到 main/dev 才 build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -39,16 +41,19 @@ jobs:
         with:
           context: .
           push: true
+          # dev 分支打 dev 标签，main 打 latest —— 两个环境镜像分开
           tags: |
-            ghcr.io/lovestudyzzj/agent-triage-mvp:${{ github.sha }}
-            ghcr.io/lovestudyzzj/agent-triage-mvp:latest
+            ghcr.io/lovestudyzzj/agent-triage-mvp:${{ github.ref_name }}-${{ github.sha }}
+            ghcr.io/lovestudyzzj/agent-triage-mvp:${{ github.ref_name == 'main' && 'latest' || 'dev' }}
 
   deploy:
     needs: build-image
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    # 生产环境：需在 GitHub Settings → Environments 给 production 配 Required reviewers
+    # 配了之后，这一步会停在 "Waiting for approval"，人工点 Approve 才继续
+    environment: production
     steps:
-      # 没配 DEPLOY_HOST 时跳过，不影响 CI/CD 前半段
       - name: 判断是否需要部署
         id: check
         run: |

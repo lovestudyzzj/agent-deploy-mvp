@@ -1,0 +1,4 @@
+# CODEOWNERS：指定谁负责 review 哪些文件
+# 有 PR 改动这些路径时，GitHub 会自动把对应 owner 列为必审人
+*       @lovestudyzzj
+/main/  @lovestudyzzj
