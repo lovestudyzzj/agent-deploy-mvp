@@ -24,6 +24,8 @@ jobs:
 
   build-image:
     needs: test
+    # PR 阶段只跑 test 门禁，不发布镜像；push 到 main/dev 才 build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       packages: write
